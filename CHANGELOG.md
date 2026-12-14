@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-14
+
+Released as `v0.1.0`.
+
 ### Added
 
 - `New` compiles a `List` of words, each with a category, and allowed words into a `Matcher`: an Aho-Corasick automaton over runes laid out as a double-array trie. A `Matcher` is immutable and safe for concurrent use; a nil `*Matcher` finds nothing.
