@@ -1,4 +1,4 @@
-<img align="right" src="https://images.luminyra.dev/luminyra/github/comb/logo.webp" alt="A brass comb with a teal spine." width="96" height="96">
+<img align="right" src="https://images.luminyra.dev/luminyra/github/comb/logo-v4.webp" alt="A red comb." width="96" height="96">
 
 # comb
 
@@ -15,7 +15,7 @@ comb finds the words of a word list in text: the sensitive words a chat service 
 - **Masking and live reload.** Mask hits rune by rune or replace them through a callback, leaving the rest of the text intact. Reload word lists from files while serving; a `Live` matcher swaps atomically and fits conf triggers and `srv` workers.
 
 <p align="center">
-  <img src="https://images.luminyra.dev/luminyra/github/comb/cover.webp" alt="A brass comb rests on a note with one word masked in coral." width="640">
+  <img src="https://images.luminyra.dev/luminyra/github/comb/cover-v4.webp" alt="A red comb separates strands of blue thread." width="640">
 </p>
 
 ## Contents
@@ -39,7 +39,7 @@ Requires Go 1.27 or later. comb imports only the standard library.
 
 ## Getting started
 
-<p align="center"><a href="https://images.luminyra.dev/luminyra/github/comb/demo.webp"><img src="https://images.luminyra.dev/luminyra/github/comb/demo.webp" alt="With the example word list, comb matches M.E.L.O.N to melon and reports the ads category." width="760"></a></p>
+<p align="center"><a href="https://images.luminyra.dev/luminyra/github/comb/demo-v4.webp"><img src="https://images.luminyra.dev/luminyra/github/comb/demo-v4.webp" alt="comb matches M.E.L.O.N to melon and reports the ads category with the original span." width="760"></a></p>
 
 ```go
 package main
