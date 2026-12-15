@@ -1,4 +1,4 @@
-<img align="right" src="https://images.luminyra.dev/luminyra/github/comb/logo-v4.webp" alt="A red comb." width="96" height="96">
+<img align="right" src="https://images.luminyra.dev/luminyra/github/comb/logo-v5.webp" alt="A wooden comb catching two coral marks in rows of ink." width="96" height="96">
 
 # comb
 
