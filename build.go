@@ -48,10 +48,12 @@ func New(list List, opts Options) (*Matcher, error) {
 	m := &Matcher{opts: opts, norm: newNormalizer(opts)}
 	norm := func(s string) ([]rune, error) {
 		var rs []rune
-		for _, r := range s {
-			if r, ok := m.norm.rune(r); ok {
+		for i := 0; i < len(s); {
+			r, ok, size := m.norm.next(s[i:])
+			if ok {
 				rs = append(rs, r)
 			}
+			i += size
 		}
 		if len(rs) == 0 {
 			return nil, fmt.Errorf("%w: %q", ErrEmptyWord, s)

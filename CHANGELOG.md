@@ -6,6 +6,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- The `Width` step joins a kana and the half-width or combining voiced or semi-voiced sound mark after it, so "ｶﾞｽ" matches "ガス" and no longer "カス". Hits keep their offsets into the original text.
+- The `Separators` step reduces Latin letters precomposed with the combining marks it drops to their base letters, so "café" normalizes to "cafe" whether its accent is precomposed or decomposed.
+
 ## [0.1.0] - 2026-12-14
 
 Released as `v0.1.0`.

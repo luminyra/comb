@@ -123,9 +123,9 @@ Words and texts pass through the same steps, so a word list needs no variant spe
 
 | Flag | Effect | Example |
 | --- | --- | --- |
-| `comb.Width` | full-width ASCII to ASCII, ideographic space to space, half-width katakana and CJK punctuation to full width, circled, parenthesized, squared, mathematical, superscript and regional indicator letters and digits to ASCII | `ＡＢＣ`, `Ⓐ𝐁🅲`, `①` → `ABC`, `1` |
+| `comb.Width` | full-width ASCII to ASCII, ideographic space to space, half-width katakana and CJK punctuation to full width, a kana and the half-width or combining voiced sound mark after it to one character, circled, parenthesized, squared, mathematical, superscript and regional indicator letters and digits to ASCII | `ＡＢＣ`, `Ⓐ𝐁🅲`, `①`, `ｶﾞｽ` → `ABC`, `1`, `ガス` |
 | `comb.Case` | Unicode simple case folding to lower case | `KIWI`, `ΣΑΣ` → `kiwi`, `σασ` |
-| `comb.Separators` | drop spaces, punctuation, symbols, emoji and skin tones, control and format characters (zero-width space, joiners, BOM), variation selectors, Latin combining marks and Hangul fillers | `k i.w-i`, `敏 感·词` → `kiwi`, `敏感词` |
+| `comb.Separators` | drop spaces, punctuation, symbols, emoji and skin tones, control and format characters (zero-width space, joiners, BOM), variation selectors, Latin combining marks and Hangul fillers; reduce Latin letters precomposed with those marks to their base letters | `k i.w-i`, `敏 感·词`, `café` → `kiwi`, `敏感词`, `cafe` |
 | `comb.LookAlike` | map look-alike characters | `k1w1`, `@pp`, Cyrillic `кіwі` → `kiwi`, `app` |
 | `comb.Exact` | no normalization | |
 
@@ -133,7 +133,7 @@ Words and texts pass through the same steps, so a word list needs no variant spe
 
 The separators also leave the words: "C++" becomes "c". A word that normalization leaves empty, such as "...", makes `New` fail with `ErrEmptyWord`. `Options.Normalize(s)` shows what a word or text becomes.
 
-Normalization maps one character to one character or drops it. It is not Unicode NFKC, which the standard library does not provide: ligatures such as "ﬁ", precomposed and decomposed accents, and multi-character expansions are not folded. Half-width katakana voiced marks stay separate characters.
+Normalization maps one character to one character or drops it; the only exception is a kana and its voiced sound mark, which become one. It is not Unicode NFKC, which the standard library does not provide: ligatures such as "ﬁ" and other multi-character expansions are not folded. "café" with a precomposed or a decomposed accent normalizes alike only while the Separators step drops the combining marks, as it does by default; Greek, Cyrillic and other non-Latin letters with accents are not reduced.
 
 ### Fold Traditional to Simplified Chinese
 

@@ -19,21 +19,13 @@ func reference(list List, opts Options, text string) []Match {
 	}
 	var chars []char
 	for i := 0; i < len(text); {
-		r, w := utf8.DecodeRuneInString(text[i:])
-		if nr, ok := n.rune(r); ok {
+		nr, ok, w := n.next(text[i:])
+		if ok {
 			chars = append(chars, char{nr, i, i + w})
 		}
 		i += w
 	}
-	norm := func(s string) []rune {
-		var rs []rune
-		for _, r := range s {
-			if r, ok := n.rune(r); ok {
-				rs = append(rs, r)
-			}
-		}
-		return rs
-	}
+	norm := func(s string) []rune { return []rune(n.string(s)) }
 	find := func(word []rune, add func(start, end int)) {
 		for i := 0; i+len(word) <= len(chars); i++ {
 			ok := true
@@ -87,7 +79,7 @@ func reference(list List, opts Options, text string) []Match {
 	return hits
 }
 
-var pieces = []string{"a", "b", "A", "ａ", "一", "二", ".", " ", "\u200b", "\xff", "é", "0", "o", "x"}
+var pieces = []string{"a", "b", "A", "ａ", "一", "二", ".", " ", "\u200b", "\xff", "é", "e\u0301", "0", "o", "x", "ｶ", "カ", "ガ", "ﾞ", "\u3099"}
 
 func randomString(rng *rand.Rand, maxLen int) string {
 	var b strings.Builder

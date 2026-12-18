@@ -52,6 +52,30 @@ func TestOffsetsInOriginal(t *testing.T) {
 	}
 }
 
+func TestComposedOffsets(t *testing.T) {
+	m := mustNew(t, List{Words: words("x", "ガス", "café", "ﾊﾟﾝ")}, Options{})
+	tests := []struct {
+		text string
+		want []string
+	}{
+		{"ｶﾞｽ漏れ", []string{"ｶﾞｽ"}},
+		{"カ\u3099ス", []string{"カ\u3099ス"}},
+		{"カス ｶｽ ｶ゛ｽ", nil},
+		{"une cafe\u0301! un café.", []string{"cafe", "café"}}, // a trailing mark is a separator
+		{"CAFÉ", []string{"CAFÉ"}},
+		{"パン ﾊﾟﾝ は\u309aん", []string{"パン", "ﾊﾟﾝ"}},
+	}
+	for _, tt := range tests {
+		var got []string
+		for _, x := range m.Find(tt.text) {
+			got = append(got, tt.text[x.Start:x.End])
+		}
+		if !slices.Equal(got, tt.want) {
+			t.Errorf("Find(%q) = %q, want %q", tt.text, got, tt.want)
+		}
+	}
+}
+
 func TestCategories(t *testing.T) {
 	l := List{Words: []Word{{"melon", "ads"}, {"MELON", "ads"}, {"m e l o n", "fraud"}, {"grape", "ads"}}}
 	m := mustNew(t, l, Options{})

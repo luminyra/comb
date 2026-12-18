@@ -178,6 +178,9 @@ func (m *Matcher) scan(text string, dst []Match, first bool) ([]Match, Match, bo
 		} else {
 			var r rune
 			r, n = utf8.DecodeRuneInString(text[i:])
+			if isKana(r) {
+				r, n = m.norm.join(r, text[i:], n)
+			}
 			nr, ok := m.norm.rune(r)
 			if !ok {
 				i += n

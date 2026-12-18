@@ -17,14 +17,19 @@ const (
 	// space, half-width katakana and CJK punctuation to their full-width
 	// forms, and decorative compatibility letters and digits, such as
 	// circled, parenthesized, squared, mathematical, superscript and
-	// regional indicator forms, to plain ASCII letters and digits.
+	// regional indicator forms, to plain ASCII letters and digits. It also
+	// joins a kana and the half-width or combining voiced or semi-voiced
+	// sound mark that follows it into one character, so "ｶﾞ" is "ガ".
 	Width Norm = 1 << iota
 	// Case applies Unicode simple case folding, so "ABC", "abc" and
 	// "ａｂｃ" (with Width) are the same.
 	Case
 	// Separators drops separator and noise characters, as reported by
 	// Options.Separator or [IsSeparator], from words and texts, so that
-	// "s.e.x" and "敏 感 词" match "sex" and "敏感词".
+	// "s.e.x" and "敏 感 词" match "sex" and "敏感词". When the separator
+	// drops the combining marks of U+0300 to U+036F, as IsSeparator does,
+	// Latin letters precomposed with such marks are reduced to their base
+	// letters too, so "café" is "cafe" however its accent is encoded.
 	Separators
 	// LookAlike maps characters that resemble others, such as "0" to "o",
 	// "@" to "a" or Cyrillic "а" to Latin "a", using Options.LookAlikes or
@@ -73,10 +78,12 @@ func (o Options) Normalize(s string) string {
 
 func (n *normalizer) string(s string) string {
 	var b strings.Builder
-	for _, r := range s {
-		if r, ok := n.rune(r); ok {
+	for i := 0; i < len(s); {
+		r, ok, size := n.next(s[i:])
+		if ok {
 			b.WriteRune(r)
 		}
+		i += size
 	}
 	return b.String()
 }
@@ -88,6 +95,7 @@ type normalizer struct {
 	look    map[rune]rune
 	fold    func(rune) rune
 	hanFast bool // Han ideographs normalize to themselves
+	accents bool // the separator drops every mark of U+0300 to U+036F
 }
 
 func newNormalizer(o Options) *normalizer {
@@ -102,6 +110,10 @@ func newNormalizer(o Options) *normalizer {
 		n.sep = o.Separator
 		if n.sep == nil {
 			n.sep = IsSeparator
+		}
+		n.accents = true
+		for r := rune(0x300); r <= 0x36F && n.accents; r++ {
+			n.accents = n.sep(r)
 		}
 	}
 	if n.norm&LookAlike != 0 {
@@ -122,6 +134,57 @@ func newNormalizer(o Options) *normalizer {
 
 func isHan(r rune) bool { return r >= 0x4E00 && r <= 0x9FFF }
 
+// next normalizes the character at the start of s, which is not empty,
+// together with the voiced sound mark after it that the Width step joins to
+// it. It returns the rune, false when the Separators step drops it, and the
+// number of bytes read.
+func (n *normalizer) next(s string) (rune, bool, int) {
+	r, size := utf8.DecodeRuneInString(s)
+	if isKana(r) {
+		r, size = n.join(r, s, size)
+	}
+	r, ok := n.rune(r)
+	return r, ok, size
+}
+
+// isKana reports the characters that may take a voiced sound mark.
+func isKana(r rune) bool { return r >= 0x3040 && r <= 0x30FF || r >= 0xFF66 && r <= 0xFF9D }
+
+// join returns kana r, the first size bytes of s, joined with the voiced
+// sound mark after it when the Width step applies, and the bytes they span.
+func (n *normalizer) join(r rune, s string, size int) (rune, int) {
+	if n.norm&Width == 0 {
+		return r, size
+	}
+	mark, w := utf8.DecodeRuneInString(s[size:])
+	if v := voiced(foldWidth(r), mark); v != 0 {
+		return v, size + w
+	}
+	return r, size
+}
+
+// voiced returns kana with the voiced (dakuten) or semi-voiced (handakuten)
+// sound mark joined, when mark is one in half-width or combining form and
+// the pair has a precomposed character, or else 0.
+func voiced(kana, mark rune) rune {
+	switch mark {
+	case 0xFF9E, 0x3099:
+		switch {
+		case strings.ContainsRune("かきくけこさしすせそたちつてとはひふへほゝカキクケコサシスセソタチツテトハヒフヘホヽ", kana):
+			return kana + 1
+		case kana == 'う' || kana == 'ウ':
+			return kana + 0x4E
+		case kana >= 'ワ' && kana <= 'ヲ':
+			return kana + 8
+		}
+	case 0xFF9F, 0x309A:
+		if strings.ContainsRune("はひふへほハヒフヘホ", kana) {
+			return kana + 2
+		}
+	}
+	return 0
+}
+
 // rune normalizes r. It reports false when the Separators step drops it.
 func (n *normalizer) rune(r rune) (rune, bool) {
 	if n.hanFast && isHan(r) {
@@ -129,6 +192,9 @@ func (n *normalizer) rune(r rune) (rune, bool) {
 	}
 	if n.norm&Width != 0 {
 		r = foldWidth(r)
+	}
+	if n.accents { // part of Separators, early so Case and LookAlike see the base letter
+		r = baseLetter(r)
 	}
 	if n.norm&Case != 0 {
 		r = foldCase(r)
@@ -231,6 +297,32 @@ func foldWidth(r rune) rune {
 		return 'A' + r - 0x1F1E6
 	}
 	return r
+}
+
+// Base letters of the Latin letters of U+00C0 to U+024F and U+1E00 to
+// U+1EFF whose canonical decomposition is an ASCII letter followed by marks
+// of U+0300 to U+036F, by code point; '.' marks the others. Generated with
+// golang.org/x/text/unicode/norm.
+const (
+	latinBases    = "AAAAAA.CEEEEIIII.NOOOOO..UUUUY..aaaaaa.ceeeeiiii.nooooo..uuuuy.yAaAaAaCcCcCcCcDd..EeEeEeEeEeGgGgGgGgHh..IiIiIiIiI...JjKk.LlLlLl....NnNnNn...OoOoOo..RrRrRrSsSsSsSsTtTt..UuUuUuUuUuUuWwYyYZzZzZz.................................Oo.............Uu............................AaIiOoUuUuUuUuUu.AaAa....GgKkOoOo..j...Gg..NnAa....AaAaEeEeIiIiOoOoRrRrUuUuSsTt..Hh......AaEeOoOoOoOoYy............................"
+	latinAddBases = "AaBbBbBbCcDdDdDdDdDdEeEeEeEeEeFfGgHhHhHhHhHhIiIiKkKkKkLlLlLlLlMmMmMmNnNnNnNnOoOoOoOoPpPpRrRrRrRrSsSsSsSsSsTtTtTtTtUuUuUuUuUuVvVvWwWwWwWwWwXxXxYyZzZzZzhtwy......AaAaAaAaAaAaAaAaAaAaAaAaEeEeEeEeEeEeEeEeIiIiOoOoOoOoOoOoOoOoOoOoOoOoUuUuUuUuUuUuUuYyYyYyYy......"
+)
+
+// baseLetter returns the base letter of a Latin letter with accents, such
+// as "e" for "é", or r itself.
+func baseLetter(r rune) rune {
+	var b byte = '.'
+	switch {
+	case r < 0xC0:
+	case r <= 0x24F:
+		b = latinBases[r-0xC0]
+	case r >= 0x1E00 && r <= 0x1EFF:
+		b = latinAddBases[r-0x1E00]
+	}
+	if b == '.' {
+		return r
+	}
+	return rune(b)
 }
 
 // foldCase implements the Case step: the lower-case member of the rune's
