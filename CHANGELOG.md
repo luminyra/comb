@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-18
+
+Released as `v0.2.0`.
+
 ### Fixed
 
 - The `Width` step joins a kana and the half-width or combining voiced or semi-voiced sound mark after it, so "ｶﾞｽ" matches "ガス" and no longer "カス". Hits keep their offsets into the original text.
