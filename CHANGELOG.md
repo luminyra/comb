@@ -6,6 +6,14 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-20
+
+Released as `v0.2.1`.
+
+### Fixed
+
+- `Live.Store` no longer waits for a reload's slow `load` or build: reloads keep running one at a time, but load and build outside the lock that `Store` takes. A matcher stored while a reload runs is kept, as if the reload had finished first.
+
 ## [0.2.0] - 2026-12-18
 
 Released as `v0.2.0`.

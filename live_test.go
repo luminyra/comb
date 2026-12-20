@@ -158,3 +158,42 @@ func waitFor(t *testing.T, cond func() bool) {
 		time.Sleep(time.Millisecond)
 	}
 }
+
+// A slow load does not hold up Store, and a matcher stored meanwhile is kept.
+func TestStoreDuringSlowReload(t *testing.T) {
+	entered, release := make(chan struct{}), make(chan struct{})
+	slow := false
+	l, err := Watch(func() (List, error) {
+		if slow {
+			close(entered)
+			<-release
+			return List{Words: words("x", "late")}, nil
+		}
+		return List{Words: words("x", "first")}, nil
+	}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	slow = true
+	reloaded := make(chan error)
+	go func() { reloaded <- l.Reload() }()
+	<-entered
+
+	stored := make(chan struct{})
+	go func() {
+		l.Store(mustNew(t, List{Words: words("x", "stored")}, Options{}))
+		close(stored)
+	}()
+	select {
+	case <-stored:
+	case <-time.After(5 * time.Second):
+		t.Fatal("Store waited for the load")
+	}
+	close(release)
+	if err := <-reloaded; err != nil {
+		t.Fatal(err)
+	}
+	if m := l.Matcher(); !m.Contains("stored") || m.Contains("late") {
+		t.Fatal("the reload replaced the matcher stored while it ran")
+	}
+}

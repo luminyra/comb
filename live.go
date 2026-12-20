@@ -41,9 +41,11 @@ type Live struct {
 	triggers []Trigger
 	running  atomic.Bool
 
-	mu       sync.Mutex // serializes reloads and guards last and loaded
+	reload   sync.Mutex // serializes reloads; held while loading and building
+	mu       sync.Mutex // guards current's replacement, last, loaded and stores
 	last     List       // the list the current matcher was built from
 	loaded   bool       // whether last describes the current matcher
+	stores   uint64     // counts Store calls, so a reload yields to one made meanwhile
 	handlers sync.Mutex // guards errs
 	errs     []func(error)
 }
@@ -70,12 +72,14 @@ func Watch(load func() (List, error), opts Options, triggers ...Trigger) (*Live,
 func (l *Live) Matcher() *Matcher { return l.current.Load() }
 
 // Store replaces the current matcher. The next reload of a Live created by
-// [Watch] builds a new matcher whatever the list.
+// [Watch] builds a new matcher whatever the list. Store does not wait for a
+// reload in progress; that reload then keeps the matcher Store stored.
 func (l *Live) Store(m *Matcher) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.current.Store(m)
 	l.loaded = false
+	l.stores++
 }
 
 // OnError registers fn to receive the errors of reloads started by
@@ -89,23 +93,36 @@ func (l *Live) OnError(fn func(error)) {
 
 // Reload loads the word list at once and, if it changed, builds and stores
 // a new matcher. If loading or building fails, the current matcher stays
-// and Reload returns the error.
+// and Reload returns the error. Reloads run one at a time, but loading and
+// building do not hold up [Live.Store]: a matcher stored while Reload runs
+// is kept, as if the reload had finished first.
 func (l *Live) Reload() error {
 	if l.load == nil {
 		return ErrNoLoad
 	}
+	l.reload.Lock()
+	defer l.reload.Unlock()
 	l.mu.Lock()
-	defer l.mu.Unlock()
+	stores := l.stores
+	l.mu.Unlock()
 	list, err := l.load()
 	if err != nil {
 		return err
 	}
-	if l.loaded && slices.Equal(list.Words, l.last.Words) && slices.Equal(list.Allow, l.last.Allow) {
+	l.mu.Lock()
+	same := l.loaded && l.stores == stores && slices.Equal(list.Words, l.last.Words) && slices.Equal(list.Allow, l.last.Allow)
+	l.mu.Unlock()
+	if same {
 		return nil
 	}
 	m, err := New(list, l.opts)
 	if err != nil {
 		return err
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.stores != stores {
+		return nil
 	}
 	l.current.Store(m)
 	l.last, l.loaded = list, true
