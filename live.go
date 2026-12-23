@@ -7,6 +7,8 @@ import (
 	"slices"
 	"sync"
 	"sync/atomic"
+
+	"github.com/luminyra/conc"
 )
 
 // Trigger tells a [Live] matcher when to reload its word list: [Live.Run] runs it on its
@@ -153,35 +155,6 @@ func (l *Live) Run(ctx context.Context) error {
 		return errRunning
 	}
 	defer l.running.Store(false)
-
-	kick := make(chan struct{}, 1)
-	notify := func() {
-		select {
-		case kick <- struct{}{}:
-		default:
-		}
-	}
-	ctx, cancel := context.WithCancel(ctx)
-	var wg sync.WaitGroup
-	defer func() {
-		cancel()
-		wg.Wait()
-	}()
-	for _, trigger := range l.triggers {
-		wg.Go(func() {
-			if err := trigger(ctx, notify); err != nil && ctx.Err() == nil {
-				l.report(err)
-			}
-		})
-	}
-	for {
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-kick:
-		}
-		if err := l.Reload(); err != nil {
-			l.report(err)
-		}
-	}
+	conc.Coalesce(ctx, 0, l.Reload, l.report, l.triggers...)
+	return nil
 }

@@ -1,6 +1,7 @@
 package comb
 
 import (
+	"context"
 	"math/rand/v2"
 	"strconv"
 	"strings"
@@ -152,4 +153,30 @@ func (m *Matcher) footprint() int {
 		}
 	}
 	return n + len(m.astral)*16
+}
+
+// BenchmarkRun measures one notification through Live.Run to the end of the
+// load it causes, with a list that did not change.
+func BenchmarkRun(b *testing.B) {
+	list := List{Words: words("x", "kiwi")}
+	ready, loaded := make(chan func(), 1), make(chan struct{}, 1)
+	l, err := Watch(func() (List, error) { loaded <- struct{}{}; return list, nil }, Options{},
+		func(ctx context.Context, notify func()) error { ready <- notify; <-ctx.Done(); return nil })
+	if err != nil {
+		b.Fatal(err)
+	}
+	<-loaded
+	ctx, cancel := context.WithCancel(b.Context())
+	done := make(chan error)
+	go func() { done <- l.Run(ctx) }()
+	notify := <-ready
+	b.ReportAllocs()
+	for b.Loop() {
+		notify()
+		<-loaded
+	}
+	cancel()
+	if err := <-done; err != nil {
+		b.Fatal(err)
+	}
 }

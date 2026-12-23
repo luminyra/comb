@@ -35,7 +35,7 @@ comb ships no word list and no category scheme. Which words to filter, and what 
 go get github.com/luminyra/comb
 ```
 
-Requires Go 1.27 or later. comb imports only the standard library.
+Requires Go 1.27 or later. comb depends on the standard library and [conc](https://github.com/luminyra/conc), which itself uses only the standard library.
 
 ## Getting started
 
@@ -253,7 +253,7 @@ Measured with `make bench` on an Apple M4 (Go 1.27). Word lists are made up: hal
 
 `make check` checks formatting and module metadata, vets, runs shuffled race tests, enforces 95% statement coverage, fuzzes matching and normalization and runs the examples. To fuzz for longer, run `make fuzz FUZZTIME=1m`.
 
-The tests compare the automaton with a brute-force matcher on thousands of random lists and texts that mix separators, full-width letters, case, Han characters and invalid UTF-8. `FuzzMatch` builds matchers from fuzzed word lists and checks that every offset lies inside the text on a rune boundary, that the hits agree with the brute-force matcher, and that `Mask` keeps the rune count and the text outside hits. `FuzzNormalize` checks that normalization yields valid UTF-8 and that the default normalization is idempotent. The module and its tests depend only on the Go standard library.
+The tests compare the automaton with a brute-force matcher on thousands of random lists and texts that mix separators, full-width letters, case, Han characters and invalid UTF-8. `FuzzMatch` builds matchers from fuzzed word lists and checks that every offset lies inside the text on a rune boundary, that the hits agree with the brute-force matcher, and that `Mask` keeps the rune count and the text outside hits. `FuzzNormalize` checks that normalization yields valid UTF-8 and that the default normalization is idempotent. The module and its tests depend only on the Go standard library and conc.
 
 Run `make examples` to check the [examples](example_test.go) and `make bench` to measure building and scanning.
 

@@ -197,3 +197,33 @@ func TestStoreDuringSlowReload(t *testing.T) {
 		t.Fatal("the reload replaced the matcher stored while it ran")
 	}
 }
+
+// A notification still pending when ctx ends does not load the list again.
+func TestLiveRunStopsAfterCancel(t *testing.T) {
+	for range 50 {
+		ctx, cancel := context.WithCancel(t.Context())
+		var notify func()
+		loads := 0
+		l, err := Watch(func() (List, error) {
+			if loads++; loads == 2 {
+				notify()
+				cancel()
+			}
+			return List{}, nil
+		}, Options{}, func(ctx context.Context, n func()) error {
+			notify = n
+			n()
+			<-ctx.Done()
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := l.Run(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if loads != 2 {
+			t.Fatalf("%d loads after Watch, want 1", loads-1)
+		}
+	}
+}
