@@ -6,9 +6,13 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-23
+
+Released as `v0.2.2`.
+
 ### Changed
 
-- `Live.Run` runs on `conc.Coalesce`. It still reloads at once, without a delay. Needs an unreleased version of conc, a new dependency that uses only the standard library.
+- `Live.Run` runs on `conc.Coalesce`. It still reloads at once, without a delay. Requires conc v0.6.0, a new dependency that uses only the standard library.
 
 ### Fixed
 
